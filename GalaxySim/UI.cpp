@@ -82,7 +82,6 @@ bool UIManager::Window::Event(std::optional<sf::Event> event) {
 		return false;
 
 	if (const auto resized = event->getIf<sf::Event::Resized>()) {
-		//std::cout << resized->size.x - manager->windowSize.x;
 		if (pos.x > manager->windowSize.x / 2) {
 			pos.x += resized->size.x - manager->windowSize.x;
 		}

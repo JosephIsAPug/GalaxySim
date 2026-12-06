@@ -35,7 +35,7 @@ int main()
 
     ParticleSystem particleSystem = ParticleSystem();
     ParticleSystem::ParticleGroup allParticles = ParticleSystem::ParticleGroup(&particleSystem);
-    std::vector<ParticleSystem*> objects = std::vector<ParticleSystem*>();
+    std::vector<ParticleSystem::ParticleGroup*> objects = std::vector<ParticleSystem::ParticleGroup*>();
 
     FastNoiseLite noise;
     noise.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
@@ -44,42 +44,47 @@ int main()
     noise.SetFractalOctaves(4);
 
     if (mode == 1) {
+        objects.push_back(new ParticleSystem::ParticleGroup(&particleSystem));
         for (int i = 0; i < pNum * 0.5; i++) {
             float z = Rnd_Float(-1, 1);
             float r = sqrt(1 - z * z);
             float a = Rnd_Float(0, 2 * 3.1415);
             float x = cos(a) * r;
             float y = sin(a) * r;
-            float l = powf(Rnd_Float(0.01, 1), 1.0 / 3.0);
+            float l = powf(Rnd_Float(0.01, 1), 1.0 / 1.0);
             x *= l * 0.95;
             y *= l * 0.95;
             z *= l * 0.95;
-            float vx = z / l * 0.01 + Rnd_Float(-1, 1) * 0;
+            float vx = z / l * 0.03 + Rnd_Float(-1, 1) * 0;
             float vy = 0 + Rnd_Float(-1, 1) * 0;
-            float vz = -x / l * 0.01 + Rnd_Float(-1, 1) * 0;
+            float vz = -x / l * 0.03 + Rnd_Float(-1, 1) * 0;
             ParticleSystem::Particle p(Vector3(x - 5, y * 0.25, z) * 0.2, Vector3(vx, vy, vz), 1000.0 / pNum);
             allParticles.addNewParticle(p);
+            objects[0]->addIndex(particleSystem.particlePool.size());
         }
+        objects.push_back(new ParticleSystem::ParticleGroup(&particleSystem));
         for (int i = 0; i < pNum * 0.5; i++) {
             float z = Rnd_Float(-1, 1);
             float r = sqrt(1 - z * z);
             float a = Rnd_Float(0, 2 * 3.1415);
             float x = cos(a) * r;
             float y = sin(a) * r;
-            float l = powf(Rnd_Float(0.01, 1), 1.0 / 3.0);
+            float l = powf(Rnd_Float(0.01, 1), 1.0 / 1.0);
             x *= l * 0.95;
             y *= l * 0.95;
             z *= l * 0.95;
-            float vx = z / l * 0.01 + Rnd_Float(-1, 1) * 0;
+            float vx = z / l * 0.03 + Rnd_Float(-1, 1) * 0;
             float vy = 0 + Rnd_Float(-1, 1) * 0;
-            float vz = -x / l * 0.01 + Rnd_Float(-1, 1) * 0;
+            float vz = -x / l * 0.03 + Rnd_Float(-1, 1) * 0;
             ParticleSystem::Particle p(Vector3(x + 5, y * 0.25, z) * 0.2, Vector3(vx, vy, vz), 1000.0 / pNum);
             allParticles.addNewParticle(p);
+            objects[1]->addIndex(particleSystem.particlePool.size());
         }
     }
 
     if (mode == 0) {
         G *= 20;
+        
         for (int i = 0; i < pNum; i++) {
             float z = Rnd_Float(-1, 1);
             float r = sqrt(1 - z * z);
@@ -97,10 +102,12 @@ int main()
             if (rnd < 0.3) { i--; continue; }
             ParticleSystem::Particle p(Vector3(x, y, z), Vector3(vx, vy, vz), 1000.0 / pNum);
             allParticles.addNewParticle(p);
+            
         }
     }
     if (mode == 2) {
         //G *= 1;
+        
         for (int i = 0; i < pNum; i++) {
             float z = Rnd_Float(-1, 1);
             float r = sqrt(1 - z * z);
@@ -121,6 +128,7 @@ int main()
             vz /= speed / newSpeed;
             ParticleSystem::Particle p(Vector3(x, y, z), Vector3(vx, vy, vz), 1000.0 / pNum);
             allParticles.addNewParticle(p);
+            
         }
     }
     //std::cout << points.particles.size() << " Paricles spawned" << std::endl;
@@ -131,7 +139,7 @@ int main()
     bool dragging = false;
     float dragX = 0;
     float dragY = 0;
-    int pointDrawMode = 1;
+    int pointDrawMode = 2;
     //float camX = 0;
     //float camY = 0;
     //float camZ = -2;
@@ -205,20 +213,27 @@ int main()
         e->outlineThic = 4;
         e->discription = "Draws the particles color based on acceleration";
 
-        e = w->addElement("drawParticlesColorContrastText", "text", sf::Vector2i(80, 125), sf::Vector2i(300, 12));
+        e = w->addElement("drawObjectText", "text", sf::Vector2i(30, 125), sf::Vector2i(300, 12));
+        e->color = sf::Color::White;
+        e->discription = "DrawObject";
+        e = w->addElement("drawObject", "button", sf::Vector2i(10, 125), 20);
+        e->outlineThic = 4;
+        e->discription = "Draws the particles color based on where they originated";
+
+        e = w->addElement("drawParticlesColorContrastText", "text", sf::Vector2i(80, 150), sf::Vector2i(300, 12));
         e->color = sf::Color::White;
         e->discription = "Color Contrast";
-        e = w->addElement("drawParticlesColorContrast", "parameter", sf::Vector2i(10, 125), sf::Vector2i(70, 20));
+        e = w->addElement("drawParticlesColorContrast", "parameter", sf::Vector2i(10, 150), sf::Vector2i(70, 20));
         e->discription = "Value controling the color contrast for drawing particles";
         e->value = 20;
         e->outlineThic = 3;
         e->color = sf::Color(50, 50, 50);
         e->color2 = sf::Color(100, 100, 100);
 
-        e = w->addElement("drawConstentRatioText", "text", sf::Vector2i(55, 150), sf::Vector2i(300, 12));
+        e = w->addElement("drawConstentRatioText", "text", sf::Vector2i(55, 175), sf::Vector2i(300, 12));
         e->color = sf::Color::White;
         e->discription = "DrawConstentRatio";
-        e = w->addElement("drawConstentRatio", "toggle", sf::Vector2i(10, 150), 20);
+        e = w->addElement("drawConstentRatio", "toggle", sf::Vector2i(10, 175), 20);
         e->outlineThic = 4;
         e->discription = "Draws the particles maintaning the universes size";
         
@@ -279,19 +294,21 @@ int main()
         e->color2 = sf::Color(100, 100, 100);
 
 
-        w = UI.addWindow("Spawner", sf::Vector2i(0, 350), sf::Vector2i(150, 150));
+        w = UI.addWindow("ObjectEditor", sf::Vector2i(0, 350), sf::Vector2i(150, 150));
 
+        /*
         e = w->addElement("drawGhostText", "text", sf::Vector2i(55, 25), sf::Vector2i(300, 12));
         e->color = sf::Color::White;
         e->discription = "Draw Ghost";
         e = w->addElement("drawGhost", "toggle", sf::Vector2i(10, 25), 20);
         e->outlineThic = 4;
         e->discription = "Draws ghost particles where they will be placed";
+        */
 
-        e = w->addElement("placeGhostText", "text", sf::Vector2i(30, 50), sf::Vector2i(300, 12));
+        e = w->addElement("addObjectText", "text", sf::Vector2i(30, 50), sf::Vector2i(300, 12));
         e->color = sf::Color::White;
-        e->discription = "RenderSettings";
-        e = w->addElement("placeGhost", "button", sf::Vector2i(10, 50), 20);
+        e->discription = "Add Object";
+        e = w->addElement("addObject", "button", sf::Vector2i(10, 50), 20);
         e->outlineThic = 4;
         e->discription = "Places particles";
     }
@@ -489,8 +506,16 @@ int main()
             }
         }
         */
-        allParticles.Draw(&engine, UI.getWindow("RenderSettings")->getElement("drawParticlesColorContrast")->value, pointDrawMode);
-        
+        if (pointDrawMode == 2) {
+            std::cout << "draw objects " << objects.size() << std::endl;
+            for (int i = 0; i < objects.size(); i++) {
+                std::cout << i << std::endl;
+                objects[i]->Draw(&engine, (float)objects.size() / (i + 1), 2);
+            }
+        }
+        else {
+            allParticles.Draw(&engine, UI.getWindow("RenderSettings")->getElement("drawParticlesColorContrast")->value, pointDrawMode);
+        }
 
         sf::Vector2 pos = sf::Mouse::getPosition(window);
         float size = window.getSize().y; //window size
@@ -521,7 +546,10 @@ int main()
             pointDrawMode = 0;
         if (UI.getWindow("RenderSettings")->getElement("drawAcceleration")->value == 1)
             pointDrawMode = 1;
-        {
+        if (UI.getWindow("RenderSettings")->getElement("drawObject")->value == 1)
+            pointDrawMode = 2;
+
+        { // if hovering over element put discription in discription box
             UI.getWindow("Discriptions")->getElement("discriptionText")->discription = "N/A";
             UIManager::Window* w = UI.getWindow(pos);
             if (w != nullptr) {

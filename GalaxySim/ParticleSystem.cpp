@@ -48,8 +48,11 @@ void ParticleSystem::ParticleGroup::Draw(Engine* e, float contrast, int mode) {
 		if (mode == 0) {
 			hue = p->vel.getLength();
 		}
-		else {
+		else if (mode == 1) {
 			hue = p->acc.getLength() * 100;
+		}
+		else {
+			hue = 255;
 		}
 		colors.push_back(sf::Color(HSVtoR(hue * contrast, 1, 1), HSVtoG(hue * contrast, 1, 1), HSVtoB(hue * contrast, 1, 1)));
 	}

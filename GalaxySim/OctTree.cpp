@@ -186,15 +186,7 @@ void OctTree::AddPoint(Point p) {
 	nodeList[0].pEndIndex++;
 }
 int OctTree::Node::FindNodeOfPoint(Point* p) {
-
 	if (leaf) { return -1; }
-
-	if (p->pos.x == tree->nodeList[childrenIndex[0]].x2 &&
-		p->pos.y == tree->nodeList[childrenIndex[0]].y2 &&
-		p->pos.y == tree->nodeList[childrenIndex[0]].z2) {
-		std::cout << "Point at center adding to node 1" << std::endl;
-		return 0;
-	}
 	else if (p->pos.x < tree->nodeList[childrenIndex[0]].x2) {
 		if (p->pos.y < tree->nodeList[childrenIndex[0]].y2) {
 			//top left
@@ -337,7 +329,7 @@ void OctTree::Node::Grav(std::vector<int> nodeIndexes) {
 		}
 		else {
 			if (!leaf) {
-				nodeIndexesLower.push_back(ind); // if
+				nodeIndexesLower.push_back(ind);
 			}
 			else {
 				NodeToNodeGravAllPoints(node); // if both are leaf do node to node grav all particles
