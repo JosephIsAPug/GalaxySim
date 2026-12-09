@@ -29,7 +29,7 @@ int main()
     const float timeMult = 0.1;
     float t = 0.01;
     float totalT = 0;
-    float G = 0.0000001;
+    float G = 0.0000002;
     int pNum = 10000;
     int mode = 1;
 
@@ -46,6 +46,8 @@ int main()
     if (mode == 1) {
         objects.push_back(new ParticleSystem::ParticleGroup(&particleSystem));
         for (int i = 0; i < pNum * 0.5; i++) {
+            bool isDark = (Rnd_Int(0, 10) <= 6);
+
             float z = Rnd_Float(-1, 1);
             float r = sqrt(1 - z * z);
             float a = Rnd_Float(0, 2 * 3.1415);
@@ -55,10 +57,10 @@ int main()
             x *= l * 0.95;
             y *= l * 0.95;
             z *= l * 0.95;
-            float vx = z / l * 0.03 + Rnd_Float(-1, 1) * 0;
-            float vy = 0 + Rnd_Float(-1, 1) * 0;
-            float vz = -x / l * 0.03 + Rnd_Float(-1, 1) * 0;
-            ParticleSystem::Particle p(Vector3(x - 5, y * 0.25, z) * 0.2, Vector3(vx, vy, vz), 1000.0 / pNum);
+            float vx = z / l * (isDark ? 0.005 : 0.02) + Rnd_Float(-1, 1) * (isDark ? 0.05 : 0.01);
+            float vy = 0 + Rnd_Float(-1, 1) * (isDark ? 0.005 : 0.02);
+            float vz = -x / l * (isDark ? 0.005 : 0.02) + Rnd_Float(-1, 1) * (isDark ? 0.05 : 0.01);
+            ParticleSystem::Particle p(Vector3(x - 2, y * (isDark ? 1 : 0.1), z) * 0.5, Vector3(vx, vy, vz + 0.02), 1000.0 / pNum);
             allParticles.addNewParticle(p);
             objects[0]->addIndex(particleSystem.particlePool.size());
         }
@@ -73,10 +75,10 @@ int main()
             x *= l * 0.95;
             y *= l * 0.95;
             z *= l * 0.95;
-            float vx = z / l * 0.03 + Rnd_Float(-1, 1) * 0;
+            float vx = z / l * 0.025 + Rnd_Float(-1, 1) * 0.02;
             float vy = 0 + Rnd_Float(-1, 1) * 0;
-            float vz = -x / l * 0.03 + Rnd_Float(-1, 1) * 0;
-            ParticleSystem::Particle p(Vector3(x + 5, y * 0.25, z) * 0.2, Vector3(vx, vy, vz), 1000.0 / pNum);
+            float vz = -x / l * 0.025 + Rnd_Float(-1, 1) * 0.02;
+            ParticleSystem::Particle p(Vector3(x + 2, y * ((Rnd_Int(0, 10) <= 2) ? 0.1 : 1), z) * 0.5, Vector3(vx, vy, vz - 0.02), 1000.0 / pNum);
             allParticles.addNewParticle(p);
             objects[1]->addIndex(particleSystem.particlePool.size());
         }
@@ -288,7 +290,7 @@ int main()
         e->discription = "theta";
         e = w->addElement("theta", "parameter", sf::Vector2i(10, 75), sf::Vector2i(80, 20));
         e->discription = "Value controling the accuracy of gravity for simulation updates";
-        e->value = 0.5;
+        e->value = 1;
         e->outlineThic = 3;
         e->color = sf::Color(50, 50, 50);
         e->color2 = sf::Color(100, 100, 100);
@@ -418,6 +420,7 @@ int main()
 
         for (int i = 0; i < allParticles.indies.size(); i++) {
             ParticleSystem::Particle p = particleSystem.particlePool[allParticles.indies[i]];
+            if (tree.nodeList[0].Contains(new OctTree::Point(p.pos, p.mass, i)))
             tree.AddPoint(OctTree::Point(p.pos, p.mass, i));
         }
         tree.Build();
@@ -427,10 +430,10 @@ int main()
         timeTotal = time_span;
         t1 = t2;
         UI.getWindow("Performece")->getElement("numParticlesText")->discription = "Number of Particles: " + std::to_string(allParticles.indies.size());
-        if (frame % 10 == 0)
-            std::cout << "Num points: " << allParticles.indies.size() << " Mass: " << tree.nodeList[0].mass;
-        if (frame % 10 == 0)
-            std::cout << " Ms | TreeBuild: " << time_span.count();
+        //if (frame % 10 == 0)
+            //std::cout << "Num points: " << allParticles.indies.size() << " Mass: " << tree.nodeList[0].mass;
+        //if (frame % 10 == 0)
+            //std::cout << " Ms | TreeBuild: " << time_span.count();
         UI.getWindow("Performece")->getElement("timeBuildTreeText")->discription = "Time to Build Tree: " + std::to_string((int)time_span.count()) + "ms";
 
         tree.GravParms(UI.getWindow("SimulationSettings")->getElement("theta")->value, G / powf(universeSize, 2), 2);
@@ -441,8 +444,8 @@ int main()
         time_span = t2 - t1;
         timeTotal += time_span;
         t1 = t2;
-        if (frame % 10 == 0)
-            std::cout << " Grav/Intg: " << time_span.count() << " FLOPS: " << tree.operations;
+        //if (frame % 10 == 0)
+            //std::cout << " Grav/Intg: " << time_span.count() << " FLOPS: " << tree.operations;
         UI.getWindow("Performece")->getElement("timeGravForceText")->discription = "Time to Calc Grav: " + std::to_string((int)time_span.count()) + "ms";
         //*
         for (int i = 0; i < tree.pointList.size(); i++) {
@@ -453,8 +456,9 @@ int main()
         }
 
         if (UI.getWindow("SimulationSettings")->getElement("pause")->value == 0) {
-            allParticles.UpdateVel(t);
+            allParticles.UpdateVel(t * 0.5);
             allParticles.UpdatePos(t, universeSize);
+            allParticles.UpdateVel(t * 0.5);
 
             float size = tree.nodeList[0].meanAbsoluteDeviation * 2;
             
@@ -474,8 +478,8 @@ int main()
         time_span = t2 - t1;
         timeTotal += time_span;
         t1 = t2;
-        if (frame % 10 == 0)
-            std::cout << " Mis: " << time_span.count();
+        //if (frame % 10 == 0)
+            //std::cout << " Mis: " << time_span.count();
 
         window.clear();
 
@@ -507,9 +511,7 @@ int main()
         }
         */
         if (pointDrawMode == 2) {
-            std::cout << "draw objects " << objects.size() << std::endl;
             for (int i = 0; i < objects.size(); i++) {
-                std::cout << i << std::endl;
                 objects[i]->Draw(&engine, (float)objects.size() / (i + 1), 2);
             }
         }
@@ -587,8 +589,8 @@ int main()
         time_span = t2 - t1;
         timeTotal += time_span;
         t1 = t2;
-        if (frame % 10 == 0)
-            std::cout << " Drawing: " << time_span.count() << " total: " << timeTotal.count() << std::endl;
+        //if (frame % 10 == 0)
+            //std::cout << " Drawing: " << time_span.count() << " total: " << timeTotal.count() << std::endl;
 
         
         UI.getWindow("Performece")->getElement("timePerFrameText")->discription = "Time Per frame: " + std::to_string((int)timeTotal.count()) + "ms";

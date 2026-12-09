@@ -24,12 +24,15 @@ public:
 	};
 	class Node {
 	public:
+		Vector3 pos1;
+		Vector3 pos2;
+		/*
 		float x1;
 		float y1;
 		float z1;
 		float x2;
 		float y2;
-		float z2;
+		float z2;*/
 
 		bool leaf = true;
 		int childrenIndex[8] = { 0 };
@@ -49,7 +52,7 @@ public:
 		//std::vector<int> points;
 
 		Node(OctTree* itree, int imyIndex);
-		void setData(int idepth, float ix1, float iy1, float iz1, float ix2, float iy2, float iz2);
+		void setData(int idepth, Vector3 pos1, Vector3 pos2);
 		void Draw(Engine* engine) const;
 		int FindNodeOfPoint(Point* p);
 		void SortPoints();
@@ -60,7 +63,7 @@ public:
 
 		void Grav(std::vector<int> nodeIndexes);
 		void SelfGrav();
-		void NodeToNodeGrav(Node* node);
+		void NodeToNodeGrav(Node* node, Vector3 delta = Vector3(), float dist = 0);
 		void NodeToNodeGravSubDiv(Node* node);
 		void NodeToNodeGravAllPoints(Node* node);
 		void PropagateForce();
@@ -70,7 +73,7 @@ public:
 	const int poolSize = 20000;
 	int firstBlankNodeIndex = 1;
 
-	const int maxPointsPerNode = 16;
+	const int maxPointsPerNode = 12;
 	float theta = 1;
 	double G = 0;
 	float expo = 2;
