@@ -82,7 +82,6 @@ bool UIManager::Window::Event(std::optional<sf::Event> event) {
 		return false;
 
 	if (const auto resized = event->getIf<sf::Event::Resized>()) {
-		//std::cout << resized->size.x - manager->windowSize.x;
 		if (pos.x > manager->windowSize.x / 2) {
 			pos.x += resized->size.x - manager->windowSize.x;
 		}
@@ -142,7 +141,7 @@ bool UIManager::Window::Event(std::optional<sf::Event> event) {
 	if (event->is<sf::Event::MouseButtonReleased>()) {
 		dragging = false;
 	}
-	if (pointInRect((sf::Vector2i)mPos, pos, pos + size)) {
+	if (pointInRect((sf::Vector2i)mPos, pos, pos + size) || event->is<sf::Event::KeyPressed>()) {
 
 		for (Element* e : elements) {
 			if (e->Event(event))
@@ -346,7 +345,7 @@ bool UIManager::Window::Element::Event(std::optional<sf::Event> event) {
 			}
 		}
 		if (auto data = event->getIf<sf::Event::TextEntered>()) {
-			if (data->unicode != 8) // backspace
+			if (data->unicode != 8 && typing) // backspace
 				textInput.push_back(data->unicode);
 		}
 		if (auto data = event->getIf<sf::Event::KeyPressed>()) {
