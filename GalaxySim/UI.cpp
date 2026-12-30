@@ -141,7 +141,7 @@ bool UIManager::Window::Event(std::optional<sf::Event> event) {
 	if (event->is<sf::Event::MouseButtonReleased>()) {
 		dragging = false;
 	}
-	if (pointInRect((sf::Vector2i)mPos, pos, pos + size)) {
+	if (pointInRect((sf::Vector2i)mPos, pos, pos + size) || event->is<sf::Event::KeyPressed>()) {
 
 		for (Element* e : elements) {
 			if (e->Event(event))
@@ -345,7 +345,7 @@ bool UIManager::Window::Element::Event(std::optional<sf::Event> event) {
 			}
 		}
 		if (auto data = event->getIf<sf::Event::TextEntered>()) {
-			if (data->unicode != 8) // backspace
+			if (data->unicode != 8 && typing) // backspace
 				textInput.push_back(data->unicode);
 		}
 		if (auto data = event->getIf<sf::Event::KeyPressed>()) {

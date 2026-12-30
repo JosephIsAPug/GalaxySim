@@ -24,8 +24,8 @@ public:
 	};
 	class Node {
 	public:
-		Vector3 pos1;
-		Vector3 pos2;
+		Vector3 pos1 = Vector3();
+		Vector3 pos2 = Vector3();
 		/*
 		float x1;
 		float y1;
@@ -57,6 +57,7 @@ public:
 		int FindNodeOfPoint(Point* p);
 		void SortPoints();
 		void CalcCenterOfMass();
+		void RecursiveCenterOfMass();
 
 		bool Contains(Point* p);
 		bool ErrorFunction(Node* node, float dist);
@@ -66,6 +67,7 @@ public:
 		void NodeToNodeGrav(Node* node, Vector3 delta = Vector3(), float dist = 0);
 		void NodeToNodeGravSubDiv(Node* node);
 		void NodeToNodeGravAllPoints(Node* node);
+		void NodeToNodeGravHalfPoints(Node* node);
 		void PropagateForce();
 		void ApplyForce();
 		void Debug(Engine* engine, float offsetX, float offsetY, float offsetZ, float a);
@@ -73,10 +75,11 @@ public:
 	const int poolSize = 20000;
 	int firstBlankNodeIndex = 1;
 
-	const int maxPointsPerNode = 12;
+	const int maxPointsPerNode = 24;
 	float theta = 1;
 	double G = 0;
 	float expo = 2;
+	float smoothing = 0.001;
 
 	int operations = 0;
 
@@ -84,7 +87,8 @@ public:
 	std::vector<Point> pointList;
 	//ParticleSystem* system;
 	OctTree(float x1, float y1, float z1, float x2, float y2, float z2);
-	void GravParms(float t, double g, float e);
+	void GravParms(float t, double g, float e, float smoothing);
+	void Clear();
 	void AddPoint(Point p);
 	void Draw(Engine* engine);
 	void Build();

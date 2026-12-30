@@ -29,9 +29,9 @@ int main()
     const float timeMult = 0.1;
     float t = 0.01;
     float totalT = 0;
-    float G = 0.0000002;
+    float G = 0.0000001;
     int pNum = 10000;
-    int mode = 1;
+    int mode = 0;
 
     ParticleSystem particleSystem = ParticleSystem();
     ParticleSystem::ParticleGroup allParticles = ParticleSystem::ParticleGroup(&particleSystem);
@@ -46,46 +46,68 @@ int main()
     if (mode == 1) {
         objects.push_back(new ParticleSystem::ParticleGroup(&particleSystem));
         for (int i = 0; i < pNum * 0.5; i++) {
-            bool isDark = (Rnd_Int(0, 10) <= 6);
+            bool isDark = (Rnd_Int(0, 100) <= 25);
 
             float z = Rnd_Float(-1, 1);
             float r = sqrt(1 - z * z);
             float a = Rnd_Float(0, 2 * 3.1415);
             float x = cos(a) * r;
             float y = sin(a) * r;
-            float l = powf(Rnd_Float(0.01, 1), 1.0 / 1.0);
+            float l = powf(Rnd_Float(0.01, 1), 1.0 / (isDark ? 2.0 : 1.0)) * (isDark ? 1.5 : 1.0);
             x *= l * 0.95;
             y *= l * 0.95;
             z *= l * 0.95;
-            float vx = z / l * (isDark ? 0.005 : 0.02) + Rnd_Float(-1, 1) * (isDark ? 0.05 : 0.01);
-            float vy = 0 + Rnd_Float(-1, 1) * (isDark ? 0.005 : 0.02);
-            float vz = -x / l * (isDark ? 0.005 : 0.02) + Rnd_Float(-1, 1) * (isDark ? 0.05 : 0.01);
-            ParticleSystem::Particle p(Vector3(x - 2, y * (isDark ? 1 : 0.1), z) * 0.5, Vector3(vx, vy, vz + 0.02), 1000.0 / pNum);
-            allParticles.addNewParticle(p);
+
+            float ox = Rnd_Float((isDark ? -1.0 : 0.8), 1);
+            float oy = Rnd_Float(-1, 1) * (isDark ? 1.0 : 0.2);
+
+            float speed = abs(std::hypot(ox, oy)) / (isDark ? 0.015 : 0.010) * (powf(l, 0.9) + 0.05);
+            ox /= speed;
+            oy /= speed;
+
+            float vx = z * ox;
+            float vy = z * oy;
+            float vz = -x * ox + -y * oy;
+
+            ParticleSystem::Particle p(Vector3(x - 2, y * (isDark ? 1 : 0.1), z) * 0.5, Vector3(vx, vy, vz + 0.003), 1000.0 / pNum * (isDark ? 4 : 0.25), (isDark ? 1 : 0));
+            particleSystem.addNewParticle(p);
+            allParticles.addIndex(particleSystem.particlePool.size());
             objects[0]->addIndex(particleSystem.particlePool.size());
         }
         objects.push_back(new ParticleSystem::ParticleGroup(&particleSystem));
         for (int i = 0; i < pNum * 0.5; i++) {
+            bool isDark = (Rnd_Int(0, 100) <= 25);
+
             float z = Rnd_Float(-1, 1);
             float r = sqrt(1 - z * z);
             float a = Rnd_Float(0, 2 * 3.1415);
             float x = cos(a) * r;
             float y = sin(a) * r;
-            float l = powf(Rnd_Float(0.01, 1), 1.0 / 1.0);
+            float l = powf(Rnd_Float(0.01, 1), 1.0 / (isDark ? 2.0 : 1.0)) * (isDark ? 1.5 : 1.0);
             x *= l * 0.95;
             y *= l * 0.95;
             z *= l * 0.95;
-            float vx = z / l * 0.025 + Rnd_Float(-1, 1) * 0.02;
-            float vy = 0 + Rnd_Float(-1, 1) * 0;
-            float vz = -x / l * 0.025 + Rnd_Float(-1, 1) * 0.02;
-            ParticleSystem::Particle p(Vector3(x + 2, y * ((Rnd_Int(0, 10) <= 2) ? 0.1 : 1), z) * 0.5, Vector3(vx, vy, vz - 0.02), 1000.0 / pNum);
-            allParticles.addNewParticle(p);
+
+            float ox = Rnd_Float((isDark ? -1.0 : 0.8), 1);
+            float oy = Rnd_Float(-1, 1) * (isDark ? 1.0 : 0.2);
+
+            float speed = abs(std::hypot(ox, oy)) / (isDark ? 0.015 : 0.010) * (powf(l, 0.9) + 0.05);
+            ox /= speed;
+            oy /= speed;
+
+            float vx = z * ox;
+            float vy = z * oy;
+            float vz = -x * ox + -y * oy;
+
+            ParticleSystem::Particle p(Vector3(x + 2, y * (isDark ? 1 : 0.1), z) * 0.5, Vector3(vx, vy, vz - 0.003), 1000.0 / pNum * (isDark ? 4 : 0.25), (isDark ? 1 : 0));
+            particleSystem.addNewParticle(p);
+            allParticles.addIndex(particleSystem.particlePool.size());
             objects[1]->addIndex(particleSystem.particlePool.size());
         }
     }
 
     if (mode == 0) {
-        G *= 20;
+        G *= 4000;
         
         for (int i = 0; i < pNum; i++) {
             float z = Rnd_Float(-1, 1);
@@ -103,13 +125,14 @@ int main()
             float rnd = Rnd_Float(0, (noise.GetNoise(x, y, z) + 1) / 2);
             if (rnd < 0.3) { i--; continue; }
             ParticleSystem::Particle p(Vector3(x, y, z), Vector3(vx, vy, vz), 1000.0 / pNum);
-            allParticles.addNewParticle(p);
+            particleSystem.addNewParticle(p);
+            allParticles.addIndex(particleSystem.particlePool.size());
             
         }
     }
     if (mode == 2) {
         //G *= 1;
-        
+        objects.push_back(new ParticleSystem::ParticleGroup(&particleSystem));
         for (int i = 0; i < pNum; i++) {
             float z = Rnd_Float(-1, 1);
             float r = sqrt(1 - z * z);
@@ -129,7 +152,9 @@ int main()
             vy /= speed / newSpeed;
             vz /= speed / newSpeed;
             ParticleSystem::Particle p(Vector3(x, y, z), Vector3(vx, vy, vz), 1000.0 / pNum);
-            allParticles.addNewParticle(p);
+            particleSystem.addNewParticle(p);
+            allParticles.addIndex(particleSystem.particlePool.size());
+            objects[0]->addIndex(particleSystem.particlePool.size());
             
         }
     }
@@ -232,10 +257,17 @@ int main()
         e->color = sf::Color(50, 50, 50);
         e->color2 = sf::Color(100, 100, 100);
 
-        e = w->addElement("drawConstentRatioText", "text", sf::Vector2i(55, 175), sf::Vector2i(300, 12));
+        e = w->addElement("drawDarkMatterText", "text", sf::Vector2i(55, 175), sf::Vector2i(300, 12));
+        e->color = sf::Color::White;
+        e->discription = "DrawDarkMatter";
+        e = w->addElement("drawDarkMatter", "toggle", sf::Vector2i(10, 175), 20);
+        e->outlineThic = 4;
+        e->discription = "Draws the dark matter particles";
+
+        e = w->addElement("drawConstentRatioText", "text", sf::Vector2i(55, 200), sf::Vector2i(300, 12));
         e->color = sf::Color::White;
         e->discription = "DrawConstentRatio";
-        e = w->addElement("drawConstentRatio", "toggle", sf::Vector2i(10, 175), 20);
+        e = w->addElement("drawConstentRatio", "toggle", sf::Vector2i(10, 200), 20);
         e->outlineThic = 4;
         e->discription = "Draws the particles maintaning the universes size";
         
@@ -317,6 +349,7 @@ int main()
     
     int frame = 0;
 
+
     while (window.isOpen()) {
         frame++;
         while (const std::optional event = window.pollEvent()) {
@@ -383,8 +416,8 @@ int main()
         }
         if (dragging) {
             //engine.Offset((dragX - sf::Mouse::getPosition(window).x) / window.getSize().x * -engine.getOffsetZ(), 0, 0);
-            engine.Offset((dragX - sf::Mouse::getPosition(window).x) / window.getSize().x * -engine.getOffsetZ(),
-                (dragY - sf::Mouse::getPosition(window).y) / window.getSize().y * engine.getOffsetZ(), 0);
+            engine.Offset((dragX - sf::Mouse::getPosition(window).x) / 400 * -engine.getOffsetZ(),
+                (dragY - sf::Mouse::getPosition(window).y) / 400 * engine.getOffsetZ(), 0);
             dragX = sf::Mouse::getPosition(window).x;
             dragY = sf::Mouse::getPosition(window).y;
             //sf::Mouse::getPosition(window);
@@ -414,14 +447,27 @@ int main()
         std::chrono::high_resolution_clock::time_point t1 = std::chrono::high_resolution_clock::now();
 
         
-
         // *** create oct tree with THETA VALUE ***
         OctTree tree = OctTree(-1, -1, -1, 1, 1, 1);
+        
+        ParticleSystem::ParticleGroup slow = ParticleSystem::ParticleGroup(&particleSystem);
+        ParticleSystem::ParticleGroup fast = ParticleSystem::ParticleGroup(&particleSystem);
+
+        for (int i = 0; i < allParticles.indies.size(); i++) {
+            ParticleSystem::Particle p = particleSystem.particlePool[allParticles.indies[i]];
+            if (p.vel.getLength() > 0.02) {
+                fast.addIndex(i);
+            }
+            else {
+                slow.addIndex(i);
+            }
+        }
+        std::cout << fast.indies.size() << std::endl;
 
         for (int i = 0; i < allParticles.indies.size(); i++) {
             ParticleSystem::Particle p = particleSystem.particlePool[allParticles.indies[i]];
             if (tree.nodeList[0].Contains(new OctTree::Point(p.pos, p.mass, i)))
-            tree.AddPoint(OctTree::Point(p.pos, p.mass, i));
+                tree.AddPoint(OctTree::Point(p.pos, p.mass, i));
         }
         tree.Build();
         //tree.Print();
@@ -436,10 +482,10 @@ int main()
             //std::cout << " Ms | TreeBuild: " << time_span.count();
         UI.getWindow("Performece")->getElement("timeBuildTreeText")->discription = "Time to Build Tree: " + std::to_string((int)time_span.count()) + "ms";
 
-        tree.GravParms(UI.getWindow("SimulationSettings")->getElement("theta")->value, G / powf(universeSize, 2), 2);
+        tree.GravParms(UI.getWindow("SimulationSettings")->getElement("theta")->value, G / powf(universeSize, 2), 2, 0.00001);
         
         tree.Grav();
-
+        
         t2 = std::chrono::high_resolution_clock::now();
         time_span = t2 - t1;
         timeTotal += time_span;
@@ -492,7 +538,7 @@ int main()
             engine.setScale(1);
         else
             engine.setScale(1 * universeSize);
-        sf::Color c = sf::Color{ 0, 255, 0, 20 };
+        sf::Color c = sf::Color{ 0, 255, 0, 10 };
         engine.setColor(c);
         if (UI.getWindow("RenderSettings")->getElement("drawTree")->value == 1)
             tree.Draw(&engine);
@@ -512,11 +558,11 @@ int main()
         */
         if (pointDrawMode == 2) {
             for (int i = 0; i < objects.size(); i++) {
-                objects[i]->Draw(&engine, (float)objects.size() / (i + 1), 2);
+                objects[i]->Draw(&engine, (float)objects.size() / (i + 1), 2, UI.getWindow("RenderSettings")->getElement("drawDarkMatter")->value == 1);
             }
         }
         else {
-            allParticles.Draw(&engine, UI.getWindow("RenderSettings")->getElement("drawParticlesColorContrast")->value, pointDrawMode);
+            allParticles.Draw(&engine, UI.getWindow("RenderSettings")->getElement("drawParticlesColorContrast")->value, pointDrawMode, UI.getWindow("RenderSettings")->getElement("drawDarkMatter")->value == 1);
         }
 
         sf::Vector2 pos = sf::Mouse::getPosition(window);

@@ -20,10 +20,16 @@ OctTree::OctTree(float x1, float y1, float z1, float x2, float y2, float z2) {
 	}
 	nodeList[0].setData(0, Vector3(x1, y1, z1), Vector3(x2, y2, z2)); // set root info
 }
-void  OctTree::GravParms(float t, double g, float e) {
+void OctTree::GravParms(float t, double g, float e, float s) {
 	theta = t;
 	G = g;
 	expo = e + 1;
+	smoothing = s;
+}
+void OctTree::Clear() {
+	for (int i = 0; i < firstBlankNodeIndex; i++) {
+		// nott needed
+	}
 }
 void OctTree::Draw(Engine* engine) {
 	for (int i = 0; i < firstBlankNodeIndex; i++) {
@@ -35,7 +41,7 @@ void OctTree::Build() {
 	nodeList[0].pStartIndex = 0;
 	nodeList[0].pEndIndex = pointList.size(); //initialise so calcCener of mass works right
 
-	nodeList[0].CalcCenterOfMass();
+	//nodeList[0].CalcCenterOfMass();
 	Split(0); // split all nodes starting at root recusivly
 }
 void OctTree::Split(int index) {
@@ -43,7 +49,7 @@ void OctTree::Split(int index) {
 	if (node->pStartIndex == node->pEndIndex)
 		return;
 
-	if (node->depth > 10) { std::cout << "depth 11 reached" << std::endl; return; }
+	if (node->depth > 14) { std::cout << "depth 15 reached" << std::endl; return; }
 	if (firstBlankNodeIndex >= poolSize) { std::cout << "Node Pool out of mem" << std::endl; return; }
 
 	node->leaf = false;
@@ -73,6 +79,12 @@ void OctTree::Grav() {
 	operations = 0;
 	//std::vector<int> nodeIndexesLower = std::vector<int>();
 	//nodeIndexesLower.push_back(0);
+	//*
+	for (int i = 0; i < firstBlankNodeIndex; i++) {
+		nodeList[i].CalcCenterOfMass();
+	}
+	//*/
+	//nodeList[0].RecursiveCenterOfMass(); // not working
 	nodeList[0].Grav({0});
 
 	nodeList[0].PropagateForce();
@@ -82,66 +94,6 @@ void OctTree::Grav() {
 		}
 	}
 }
-/*
-void OctTree::PointGrav(Point* p, Node* node) {
-	//std::cout << node->depth << " : " << node->pStartIndex << "-" << node->pEndIndex << " : " << (node->pEndIndex == node->pStartIndex) << " | ";
-	if (node->pEndIndex == node->pStartIndex || node->mass == 0)
-		return;
-	operations++;
-
-	const float dx = node->centerOfMassX - p->x;
-	const float dy = node->centerOfMassY - p->y;
-	const float dz = node->centerOfMassZ - p->z;
-
-	const float dist = std::hypot(dx, dy, dz);
-	
-	if (dist / node->meanAbsoluteDeviation > theta) { // rework this please!!!
-
-		const float force = G * node->mass * p->mass / powf(dist + 0.001, expo);
-		p->fx += dx * force;
-		p->fy += dy * force;
-		p->fz += dz * force;
-
-		//node->forceX -= dx * force;
-		//node->forceY -= dy * force;
-		//node->forceZ -= dz * force;
-	}
-	else if (node->leaf) {
-		float sumX = 0;
-		float sumY = 0;
-		float sumZ = 0;
-		for (int i = node->pStartIndex; i < node->pEndIndex; i++) {
-			operations++;
-
-			Point* p2 = &pointList[i];
-			if (p == p2 || p->index == p2->index)
-				continue;
-
-			const float dx = p2->x - p->x;
-			const float dy = p2->y - p->y;
-			const float dz = p2->z - p->z;
-
-			const float dist = std::hypot(dx, dy, dz);
-			const float force = G * node->mass * p->mass / powf(dist + 0.001, expo);
-
-			sumX += dx * force;
-			sumY += dy * force;
-			sumZ += dz * force;
-
-			//p2->fx -= dx * force;
-			//p2->fy -= dy * force;
-			//p2->fz -= dz * force;
-
-		}
-		p->fx += sumX;
-		p->fy += sumY;
-		p->fz += sumZ;
-	}
-	else {
-		for (int i = 0; i < std::size(node->childrenIndex); i++)
-			PointGrav(p, &nodeList[node->childrenIndex[i]]);
-	}
-}*/
 void OctTree::Print() {
 	std::cout << "NodePoolSize: " << poolSize << " ActiveNodes: " << firstBlankNodeIndex << std::endl;
 	for (int i = 0; i < firstBlankNodeIndex; i++) {
@@ -213,32 +165,60 @@ void OctTree::Node::SortPoints() {
 		//std::cout << "sorting ... list size:" << workingLists[i].size() << std::endl;
 	}
 	for (int i = 0; i < 8; i++) {
-		tree->nodeList[childrenIndex[i]].CalcCenterOfMass();
+		//tree->nodeList[childrenIndex[i]].CalcCenterOfMass();
 		if (tree->nodeList[childrenIndex[i]].pEndIndex - tree->nodeList[childrenIndex[i]].pStartIndex > tree->maxPointsPerNode) {
 			tree->Split(childrenIndex[i]);
 		}
 	}
 }
 void OctTree::Node::CalcCenterOfMass() {
-	if (pStartIndex == pEndIndex)
-		return;
 	mass = 0;
 	centerOfMass = Vector3();
+	meanAbsoluteDeviation = 0;
+
+	if (pStartIndex == pEndIndex)
+		return;
+
 	for (int i = pStartIndex; i < pEndIndex; i++) {
 		Point* p = &tree->pointList[i];
 		mass += p->mass;
 		centerOfMass += p->pos * p->mass;
 	}
 	centerOfMass /= mass;
-	meanAbsoluteDeviation = 0;
+	
 	for (int i = pStartIndex; i < pEndIndex; i++) {
 		Point* p = &tree->pointList[i];
 		float d = (centerOfMass - p->pos).getLength();
 		meanAbsoluteDeviation += d * p->mass;
 	}
-	//if (depth == 0)
-		//std::cout << mass << std::endl;
 	meanAbsoluteDeviation /= mass;
+}
+void OctTree::Node::RecursiveCenterOfMass() {
+	if (leaf) {
+		CalcCenterOfMass();
+	}
+	else {
+		for (int i = 0; i < 8; i++) {
+			tree->nodeList[childrenIndex[i]].RecursiveCenterOfMass();
+		}
+
+		mass = 0;
+		centerOfMass = Vector3();
+		for (int i = 0; i < 8; i++) {
+			Node* node = &tree->nodeList[childrenIndex[i]];
+			mass += node->mass;
+			centerOfMass += node->centerOfMass * node->mass;
+		}
+		centerOfMass /= mass; // divide by total mass to get weighted avg
+
+		meanAbsoluteDeviation = 0;
+		for (int i = 0; i < 8; i++) {
+			Node* node = &tree->nodeList[childrenIndex[i]];
+			float d = (node->centerOfMass - centerOfMass).getLength() + node->meanAbsoluteDeviation;
+			meanAbsoluteDeviation += d * node->mass;
+		}
+		meanAbsoluteDeviation /= mass;
+	}
 }
 bool OctTree::Node::Contains(Point* p) {
 	if (p->pos.x <= pos2.x && p->pos.x > pos1.x &&
@@ -277,8 +257,16 @@ void OctTree::Node::Grav(std::vector<int> nodeIndexes) {
 			}
 		}
 		else {
+			if (other == this)
+				continue;
 			if (ErrorFunction(other, dist)) {
 				NodeToNodeGrav(other, delta, dist);
+			}
+			else if (dist > other->meanAbsoluteDeviation * tree->theta) {
+				NodeToNodeGravHalfPoints(other);
+			}
+			else if (dist > meanAbsoluteDeviation * tree->theta) {
+				other->NodeToNodeGravHalfPoints(this);
 			}
 			else {
 				NodeToNodeGravAllPoints(other);
@@ -351,7 +339,7 @@ void OctTree::Node::SelfGrav() {
 
 			const float dist = dif.getLength();
 
-			const float force = 2 * p1->mass * p2->mass * tree->G / powf(dist + 0.0001, tree->expo);
+			const float force = 2 * p1->mass * p2->mass * tree->G / powf(dist + tree->smoothing, tree->expo);
 
 			p1->force += dif * force;
 
@@ -367,7 +355,7 @@ void OctTree::Node::NodeToNodeGrav(Node* node, Vector3 delta, float dist) { // r
 	if (dist == 0)
 		float dist = delta.getLength();
 
-	float f = mass * node->mass * tree->G / powf(dist, tree->expo);
+	float f = mass * node->mass * tree->G / powf(dist + tree->smoothing, tree->expo);
 
 	force += delta * f;
 
@@ -406,12 +394,28 @@ void OctTree::Node::NodeToNodeGravAllPoints(Node* node) { // recusive function
 
 			const float dist = dif.getLength();
 
-			const float force = p1->mass * p2->mass * tree->G / powf(dist + 0.0001, tree->expo);
+
+			const float force = p1->mass * p2->mass * tree->G / powf(dist + tree->smoothing, tree->expo);
 
 			p1->force += dif * force;
 
 			p2->force -= dif * force;
 		}
+	}
+}
+void OctTree::Node::NodeToNodeGravHalfPoints(Node* node) { // recusive function
+	for (int i = pStartIndex; i < pEndIndex; i++) {
+		Point* p = &tree->pointList[i];
+		
+		Vector3 dif = node->centerOfMass - p->pos;
+
+		float dist = dif.getLength();
+
+		float force = p->mass * node->mass * tree->G / powf(dist + tree->smoothing, tree->expo);
+
+		p->force += dif * force;
+
+		node->force -= dif * force;
 	}
 }
 void OctTree::Node::PropagateForce() {
